@@ -1,0 +1,28 @@
+name: Openstead Vault extension
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    timeout-minutes: 20
+    steps:
+      - name: Install PostgreSQL build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends curl ca-certificates postgresql-common git make gcc libc6-dev libsodium-dev
+          /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          apt-get install -y --no-install-recommends postgresql-server-dev-17
+      - uses: actions/checkout@v4
+      - name: Build pinned Vault
+        run: |
+          make PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config with_llvm=no
+          make PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config with_llvm=no DESTDIR=/tmp/extension install
+          printf '%s\n' "$GITHUB_SHA" > /tmp/extension/SOURCE_REVISION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openstead-vault-pg17-arm64
+          path: /tmp/extension
+          retention-days: 30
